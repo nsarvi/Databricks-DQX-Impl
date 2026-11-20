@@ -1,0 +1,17 @@
+# Rules for column EMAIL of hbm_persnl; the table's rule pack (../table.yml) extends this one.
+rule_set: expert_sierra_hbm_persnl_email
+rule_packs:
+  - id: expert_sierra_hbm_persnl_email
+    columns:
+      EMAIL:
+        metadata:
+          business_term: "Employee Email"
+        rules:
+          - id: is_valid_email
+            name: "DQ-EMP-0005"
+            description: "A populated email is a valid address"
+            dq_dimension: Validity
+            criticality: warn
+            filter: "EMAIL IS NOT NULL AND trim(EMAIL) <> ''"   # only the rows that have an email
+            minimum_threshold: 95
+            target_threshold: 100

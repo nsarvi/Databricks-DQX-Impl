@@ -1,0 +1,84 @@
+# The Expert Sierra data quality settings: the rule store, the Bronze tables checked, their reference tables, the results
+# tables and the actions. Merged onto the framework's default config; ${placeholders} come from the notebook's variables.
+version: "1.0"
+description: "Expert Sierra Bronze data quality"
+
+# The rules, from the rule store's tables (dqx_rules, dqx_rule_packs, ...): the sync notebook publishes rules/ there
+rule_store:
+  type: table
+  schema: "${rules_catalog}.${rules_schema}"
+
+# The tables dataset rules compare with (foreign_key's ref_df_name): current rows only
+reference_tables:
+  clients:
+    subquery: "SELECT CLIENT_UNO FROM ${source_catalog}.dbo_bronze.hbm_client WHERE NOT is_deleted"
+  matter_statuses:
+    subquery: "SELECT STATUS_CODE FROM ${source_catalog}.dbo_bronze.hbl_status_matt WHERE NOT is_deleted"
+
+tables:
+  - table: "${source_catalog}.dbo_bronze.hbm_matter"
+    rule_pack: expert_sierra_hbm_matter_checks
+    record_columns: [MATTER_UNO, MATTER_CODE, MATTER_NAME, CLIENT_UNO, STATUS_CODE, OPEN_DATE, CLOSE_DATE]
+    record_key_columns: [MATTER_UNO]
+    metadata:
+      domain: Matters
+      source_system: expert_sierra
+  - table: "${source_catalog}.dbo_bronze.hbm_client"
+    rule_pack: expert_sierra_hbm_client_checks
+    record_columns: [CLIENT_UNO, CLIENT_CODE, CLIENT_NAME, STATUS_CODE, ENTITY_TYPE]
+    record_key_columns: [CLIENT_UNO]
+    metadata:
+      domain: Clients
+      source_system: expert_sierra
+  - table: "${source_catalog}.dbo_bronze.hbm_persnl"
+    rule_pack: expert_sierra_hbm_persnl_checks
+    record_columns: [EMPL_UNO, EMPLOYEE_CODE, EMPLOYEE_NAME, EMAIL, HIRE_DATE, TERMINATE_DATE]
+    record_key_columns: [EMPL_UNO]
+    metadata:
+      domain: Personnel
+      source_system: expert_sierra
+
+# The metadata keys rules and tables may use; each is a column of the results tables too (flatten_metadata)
+metadata_keys:
+  required: [domain]
+  allowed: [domain, source_system, business_term, rule_title, cde]
+  values:
+    cde: ["true", "false"]
+
+results:
+  # A column per metadata key, besides the metadata map, for reporting
+  flatten_metadata: true
+  # One row per rule per run: rows checked, rows in scope, rows failed, pass rate, and the error if it couldn't run
+  rule_summary:
+    enabled: true
+    table: "${results_catalog}.${results_schema}.dqx_rule_summary"
+    mode: "append"
+  # One row per rule per run: pass rate, minimum/target threshold, and threshold_status (met, below_target, ...)
+  threshold_results:
+    enabled: true
+    table: "${results_catalog}.${results_schema}.dqx_threshold_results"
+    mode: "append"
+  # One row per failing record per rule: rule_id, rule_name, message, and the failing record as JSON
+  failed_records:
+    enabled: true
+    table: "${results_catalog}.${results_schema}.dqx_failed_records"
+    mode: "append"
+  # One row per run: rows checked, valid, with errors and warnings; rules failed and below their thresholds
+  run_summary:
+    enabled: true
+    table: "${results_catalog}.${results_schema}.dqx_run_summary"
+    mode: "append"
+
+actions:
+  destinations:
+    job_log:
+      type: log
+  triggers:
+    - name: below_target
+      when: "rules_below_target > 0"
+      do: alert
+      to: [job_log]
+    - name: below_minimum
+      when: "rules_below_minimum > 0"
+      do: fail_pipeline
+      message: "A rule is below its minimum threshold"

@@ -1,0 +1,44 @@
+# Rules for column STATUS_CODE of hbm_matter; the table's rule pack (../table.yml) extends this one.
+rule_set: expert_sierra_hbm_matter_status_code
+rule_packs:
+  - id: expert_sierra_hbm_matter_status_code
+    columns:
+      STATUS_CODE:
+        metadata:
+          business_term: "Claim Status"
+        rules:
+          - id: is_not_null_and_not_empty
+            name: "DQ-CLM-0002"
+            description: "Claim Status - Not Null or Blank"
+            dq_dimension: Completeness
+            minimum_threshold: null
+            target_threshold: 100
+            arguments:
+              trim_strings: true
+            metadata:
+              rule_title: "Claim Status - Not Null or Blank"
+
+          - id: is_in_list                       # NULLs pass here; DQ-CLM-0002 covers them
+            name: "DQ-CLM-0003"
+            description: "Claim Status is in the approved list of values"
+            dq_dimension: Validity
+            minimum_threshold: null
+            target_threshold: 100
+            arguments:
+              # The approved codes: a subset of hbl_status_matt's (DQ-CLM-0004); confirm the list.
+              # DQX reads a bare string as a column name: quote each text value inside the YAML string, e.g. "'OPEN'".
+              allowed: ["'OPEN'", "'CLOSE'", "'PRECL'"]
+              case_sensitive: true
+            metadata:
+              rule_title: "Claim Status - Validity"
+
+          - id: foreign_key                      # columns [STATUS_CODE], against the matter_statuses reference table
+            name: "DQ-CLM-0004"
+            description: "Claim Status is a status in hbl_status_matt"
+            dq_dimension: Consistency
+            target_threshold: 100
+            arguments:
+              ref_columns: [STATUS_CODE]
+              ref_df_name: matter_statuses
+            metadata:
+              rule_title: "Claim Status - Known Status"

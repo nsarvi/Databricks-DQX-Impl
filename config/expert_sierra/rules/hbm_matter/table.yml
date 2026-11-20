@@ -1,0 +1,77 @@
+# The rule pack of hbm_matter: its own rules and every column's (columns/), merged; dqx_config.yml links it to the table.
+rule_set: expert_sierra_hbm_matter
+description: "Expert Sierra data quality rules for hbm_matter"
+imports:
+  - config/expert_sierra/rules/hbm_matter/columns/status_code.yml
+rule_templates:
+  not_blank: &not_blank
+    id: is_not_null_and_not_empty
+    name: not_blank
+    description: "Has a value: not null and not blank"
+    dq_dimension: Completeness
+    target_threshold: 100
+    arguments: {trim_strings: true}
+  yes_or_no: &yes_or_no
+    id: is_in_list
+    name: yes_or_no
+    description: "Y or N"
+    dq_dimension: Validity
+    target_threshold: 100
+    arguments: {allowed: ["'Y'", "'N'"], case_sensitive: true}
+rule_packs:
+  - id: expert_sierra_hbm_matter_checks
+    description: "Checks of hbm_matter"
+    rule_version: "1.0"
+    row_anchor_column: MATTER_UNO
+    extends:
+      - expert_sierra_hbm_matter_status_code
+    columns:
+      MATTER_UNO:
+        metadata: {business_term: "Matter", cde: true}
+        rules:
+          - id: is_not_null
+            name: "DQ-MAT-0001"
+            description: "Every matter has a MATTER_UNO"
+            dq_dimension: Completeness
+            target_threshold: 100
+          - id: is_unique                       # a dataset function on the column: columns [MATTER_UNO]
+            name: "DQ-MAT-0002"
+            description: "MATTER_UNO is unique"
+            dq_dimension: Uniqueness
+            minimum_threshold: 100
+            target_threshold: 100
+      CLIENT_UNO:
+        metadata: {business_term: "Client", cde: true}
+        rules:
+          - id: foreign_key                     # columns [CLIENT_UNO], against the clients reference table
+            name: "DQ-MAT-0003"
+            description: "A matter's client is in hbm_client"
+            dq_dimension: Consistency
+            target_threshold: 100
+            arguments:
+              ref_columns: [CLIENT_UNO]
+              ref_df_name: clients
+      INACTIVE:
+        rules: [*yes_or_no]
+    for_each_column:
+      - columns: [MATTER_CODE, MATTER_NAME]
+        rules: [*not_blank]
+    rules:
+      - id: sql_expression
+        name: "DQ-MAT-0004"
+        description: "A matter closes on or after the day it opens"
+        dq_dimension: Consistency
+        anchor_column: CLOSE_DATE
+        minimum_threshold: 99
+        target_threshold: 100
+        arguments:
+          expression: "CLOSE_DATE >= OPEN_DATE"
+    dataset_rules:
+      - id: is_unique
+        name: "DQ-MAT-0005"
+        description: "A client's matter codes are unique"
+        dq_dimension: Uniqueness
+        minimum_threshold: 99.9
+        target_threshold: 100
+        arguments:
+          columns: [CLIENT_UNO, MATTER_CODE]

@@ -1,0 +1,53 @@
+# Expert Sierra issue log: merges new failed records into dqx_issues whenever the DQX runs write dqx_failed_records.
+
+resources:
+  jobs:
+    expert_sierra_dq_issue_log_job:
+      name: expert_sierra_dq_issue_log
+      # One run at a time; updates while it runs queue a single run, which merges them all
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+
+      # Runs when dqx_failed_records changes, once the DQX runs have stopped writing for a while
+      trigger:
+        table_update:
+          table_names:
+            - ${var.results_catalog}.${var.results_schema}.dqx_failed_records
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 300
+          min_time_between_triggers_seconds: 600
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      parameters:
+        - name: source_catalog
+          default: ${var.source_catalog}
+        - name: results_catalog
+          default: ${var.results_catalog}
+        - name: results_schema
+          default: ${var.results_schema}
+        - name: rules_catalog
+          default: ${var.rules_catalog}
+        - name: rules_schema
+          default: ${var.rules_schema}
+        - name: full_refresh
+          default: "false"
+        - name: log_level
+          default: ${var.log_level}
+
+      tasks:
+        - task_key: expert_sierra_dq_issue_log
+          job_cluster_key: dq_cluster
+          notebook_task:
+            notebook_path: ../../notebooks/expert_sierra/expert_sierra_dq_issue_log.ipynb
+
+      job_clusters:
+        - job_cluster_key: dq_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_D4ds_v4
+            data_security_mode: SINGLE_USER
+            num_workers: 1

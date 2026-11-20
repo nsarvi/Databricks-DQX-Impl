@@ -1,0 +1,7 @@
+# The Expert Sierra issue log; see the README's "Issue log" section
+source_table: "${results_catalog}.${results_schema}.dqx_failed_records"
+target_table: "${results_catalog}.${results_schema}.dqx_issues"
+key_columns: [table_name, rule_name, record_key]
+# Statuses that go back to new when the issue fails again, any case
+reopen_statuses: [closed, resolved]
+# columns: [table_name, rule_id, rule_name, column_name, criticality, message, validation_message, failed_value, record_key, record]

@@ -1,0 +1,67 @@
+# The rule pack of hbm_persnl: its own rules and every column's (columns/), merged; dqx_config.yml links it to the table.
+rule_set: expert_sierra_hbm_persnl
+description: "Expert Sierra data quality rules for hbm_persnl"
+imports:
+  - config/expert_sierra/rules/hbm_persnl/columns/email.yml
+rule_templates:
+  not_blank: &not_blank
+    id: is_not_null_and_not_empty
+    name: not_blank
+    description: "Has a value: not null and not blank"
+    dq_dimension: Completeness
+    target_threshold: 100
+    arguments: {trim_strings: true}
+  yes_or_no: &yes_or_no
+    id: is_in_list
+    name: yes_or_no
+    description: "Y or N"
+    dq_dimension: Validity
+    target_threshold: 100
+    arguments: {allowed: ["'Y'", "'N'"], case_sensitive: true}
+rule_packs:
+  - id: expert_sierra_hbm_persnl_checks
+    description: "Checks of hbm_persnl"
+    rule_version: "1.0"
+    row_anchor_column: EMPL_UNO
+    extends:
+      - expert_sierra_hbm_persnl_email
+    columns:
+      EMPL_UNO:
+        metadata: {business_term: "Employee", cde: true}
+        rules:
+          - id: is_not_null
+            name: "DQ-EMP-0001"
+            description: "Every employee has an EMPL_UNO"
+            dq_dimension: Completeness
+            target_threshold: 100
+          - id: is_unique
+            name: "DQ-EMP-0002"
+            description: "EMPL_UNO is unique"
+            dq_dimension: Uniqueness
+            minimum_threshold: 100
+            target_threshold: 100
+      EMPLOYEE_CODE:
+        metadata: {business_term: "Employee Code", cde: true}
+        rules:
+          - id: is_unique
+            name: "DQ-EMP-0003"
+            description: "EMPLOYEE_CODE is unique"
+            dq_dimension: Uniqueness
+            minimum_threshold: 99.9
+            target_threshold: 100
+      INACTIVE:
+        rules: [*yes_or_no]
+    for_each_column:
+      - columns: [EMPLOYEE_CODE, EMPLOYEE_NAME]
+        rules: [*not_blank]
+    rules:
+      - id: sql_expression
+        name: "DQ-EMP-0004"
+        description: "An employee's termination is on or after the hire date"
+        dq_dimension: Consistency
+        criticality: warn                       # a warning: the row stays valid
+        anchor_column: TERMINATE_DATE
+        minimum_threshold: 99
+        target_threshold: 100
+        arguments:
+          expression: "TERMINATE_DATE >= HIRE_DATE"

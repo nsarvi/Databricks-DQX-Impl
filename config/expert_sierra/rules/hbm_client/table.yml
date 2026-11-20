@@ -1,0 +1,64 @@
+# The rule pack of hbm_client: its own rules and every column's (columns/), merged; dqx_config.yml links it to the table.
+rule_set: expert_sierra_hbm_client
+description: "Expert Sierra data quality rules for hbm_client"
+imports:
+  - config/expert_sierra/rules/hbm_client/columns/status_code.yml
+rule_templates:
+  not_blank: &not_blank
+    id: is_not_null_and_not_empty
+    name: not_blank
+    description: "Has a value: not null and not blank"
+    dq_dimension: Completeness
+    target_threshold: 100
+    arguments: {trim_strings: true}
+  yes_or_no: &yes_or_no
+    id: is_in_list
+    name: yes_or_no
+    description: "Y or N"
+    dq_dimension: Validity
+    target_threshold: 100
+    arguments: {allowed: ["'Y'", "'N'"], case_sensitive: true}
+rule_packs:
+  - id: expert_sierra_hbm_client_checks
+    description: "Checks of hbm_client"
+    rule_version: "1.0"
+    row_anchor_column: CLIENT_UNO
+    extends:
+      - expert_sierra_hbm_client_status_code
+    columns:
+      CLIENT_UNO:
+        metadata: {business_term: "Client", cde: true}
+        rules:
+          - id: is_not_null
+            name: "DQ-CLI-0001"
+            description: "Every client has a CLIENT_UNO"
+            dq_dimension: Completeness
+            target_threshold: 100
+          - id: is_unique
+            name: "DQ-CLI-0002"
+            description: "CLIENT_UNO is unique"
+            dq_dimension: Uniqueness
+            minimum_threshold: 100
+            target_threshold: 100
+      CLIENT_CODE:
+        metadata: {business_term: "Client Code", cde: true}
+        rules:
+          - id: is_unique
+            name: "DQ-CLI-0003"
+            description: "CLIENT_CODE is unique"
+            dq_dimension: Uniqueness
+            minimum_threshold: 99.9
+            target_threshold: 100
+      ENTITY_TYPE:
+        rules:
+          - id: is_in_list
+            name: "DQ-CLI-0004"
+            description: "Entity type is C (company)"
+            dq_dimension: Validity
+            target_threshold: 100
+            arguments: {allowed: ["'C'"], case_sensitive: true}
+      INACTIVE:
+        rules: [*yes_or_no]
+    for_each_column:
+      - columns: [CLIENT_CODE, CLIENT_NAME]
+        rules: [*not_blank]

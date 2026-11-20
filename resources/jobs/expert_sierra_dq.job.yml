@@ -1,0 +1,52 @@
+# Expert Sierra data quality: syncs the rules to the rule store, then checks the Bronze tables and writes the results.
+
+resources:
+  jobs:
+    expert_sierra_dq_job:
+      name: expert_sierra_dq
+      max_concurrent_runs: 1
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      parameters:
+        - name: source_catalog
+          default: ${var.source_catalog}
+        - name: results_catalog
+          default: ${var.results_catalog}
+        - name: results_schema
+          default: ${var.results_schema}
+        - name: rules_catalog
+          default: ${var.rules_catalog}
+        - name: rules_schema
+          default: ${var.rules_schema}
+        - name: log_level
+          default: ${var.log_level}
+
+      tasks:
+        - task_key: expert_sierra_dq_rules_sync
+          job_cluster_key: dq_cluster
+          notebook_task:
+            notebook_path: ../../notebooks/expert_sierra/expert_sierra_dq_rules_sync.ipynb
+          libraries:
+            - whl: ${var.dqx_wheel}
+
+        - task_key: expert_sierra_bronze_dq
+          depends_on:
+            - task_key: expert_sierra_dq_rules_sync
+          job_cluster_key: dq_cluster
+          notebook_task:
+            notebook_path: ../../notebooks/expert_sierra/expert_sierra_bronze_dq_check.ipynb
+          libraries:
+            - whl: ${var.dqx_wheel}
+
+      job_clusters:
+        - job_cluster_key: dq_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_D4ds_v4
+            data_security_mode: SINGLE_USER
+            autoscale:
+              min_workers: 1
+              max_workers: 2

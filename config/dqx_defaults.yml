@@ -1,0 +1,6 @@
+# Interactive defaults for the notebooks' widgets (the dev target's values); jobs pass their target's as parameters.
+source_catalog: expertsierra_dev
+results_catalog: nsarvi_db
+results_schema: nsarvi_test
+rules_catalog: nsarvi_db
+rules_schema: nsarvi_test

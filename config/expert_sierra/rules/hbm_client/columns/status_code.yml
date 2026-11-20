@@ -1,0 +1,30 @@
+# Rules for column STATUS_CODE of hbm_client; the table's rule pack (../table.yml) extends this one.
+rule_set: expert_sierra_hbm_client_status_code
+rule_packs:
+  - id: expert_sierra_hbm_client_status_code
+    columns:
+      STATUS_CODE:
+        metadata:
+          business_term: "Client Status"
+        rules:
+          - id: is_not_null_and_not_empty
+            name: "DQ-CLI-0005"
+            description: "Client Status - Not Null or Blank"
+            dq_dimension: Completeness
+            target_threshold: 100
+            arguments:
+              trim_strings: true
+            metadata:
+              rule_title: "Client Status - Not Null or Blank"
+
+          - id: is_in_list                       # NULLs pass here; DQ-CLI-0005 covers them
+            name: "DQ-CLI-0006"
+            description: "Client Status is in the approved list of values"
+            dq_dimension: Validity
+            target_threshold: 100
+            arguments:
+              # The status codes in expertsierra_dev.dbo_bronze.hbm_client; confirm the approved list.
+              allowed: ["'OP'", "'CL'", "'PRECL'"]
+              case_sensitive: true
+            metadata:
+              rule_title: "Client Status - Validity"

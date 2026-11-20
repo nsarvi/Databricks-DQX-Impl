@@ -1,0 +1,55 @@
+# The de_dqx_implementation bundle: data quality checks with the DQX framework; its variables and the dev and prod targets.
+
+bundle:
+  name: de_dqx_implementation
+
+include:
+  - resources/jobs/*.yml
+
+variables:
+  source_catalog:
+    description: Catalog of the tables checked (e.g. <catalog>.dbo_bronze.hbm_matter)
+  results_catalog:
+    description: Catalog of the results tables (rule_summary, threshold_results, failed_records, run_summary)
+  results_schema:
+    description: Schema of the results tables
+  rules_catalog:
+    description: Catalog of the rule store's tables (dqx_rules, dqx_rule_packs, ...), synced from config/<source>/rules
+  rules_schema:
+    description: Schema of the rule store's tables
+  log_level:
+    description: The jobs' log level (DEBUG, INFO, WARNING or ERROR); DEBUG logs the framework's every step in detail
+    default: INFO
+  dqx_wheel:
+    description: DQX framework wheel (wilsonelser-dqx), published by the DE - Databricks Custom DQX repo
+    default: /Workspace/Shared/libraries/wilsonelser-dqx/wilsonelser_dqx-1.0.0-py3-none-any.whl
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-123456.0.azuredatabricks.net
+      root_path: /Workspace/Shared/${bundle.name}/${bundle.target}/${workspace.current_user.short_name}
+    variables:
+      source_catalog: expertsierra_dev
+      results_catalog: nsarvi_db
+      results_schema: nsarvi_test
+      rules_catalog: nsarvi_db
+      rules_schema: nsarvi_test
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-123456.0.azuredatabricks.net
+      root_path: /Workspace/Users/sarvin_ad@wilsonelser.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      source_catalog: expertsierra_prod
+      # PLACEHOLDER: the production results schema; confirm before the first prod deploy
+      results_catalog: expertsierra_prod
+      results_schema: dbo_ops
+      rules_catalog: expertsierra_prod
+      rules_schema: dbo_ops
+    permissions:
+      - user_name: sarvin_ad@wilsonelser.com
+        level: CAN_MANAGE

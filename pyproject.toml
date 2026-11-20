@@ -1,0 +1,47 @@
+[project]
+name = "de_dqx_implementation"
+version = "0.0.1"
+authors = [{ name = "sarvin_ad@wilsonelser.com" }]
+# Runtime 18 clusters run Python 3.12
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # The DQX framework (wilsonelser-dqx) is installed on the job cluster from its wheel; see dqx_wheel in databricks.yml
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    # Must not be newer than the cluster runtime (18.x)
+    "databricks-connect==18.0.*",
+    "ipykernel",
+    "wilsonelser-dqx",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# The DQX framework repo, checked out next to this one; switch to its git URL once it has a remote
+wilsonelser-dqx = { path = "../DE - Databricks Custom DQX", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The bundle root, as the notebooks and the Databricks extension's Run with Databricks Connect have it: config paths are
+# relative to it, and the implementation's code imports from it (src.issue_log)
+pythonpath = ["."]
+# Integration tests are skipped by default; run them with `-m integration` (TEST_CATALOG set, see tests/conftest.py)
+addopts = "-m 'not integration'"
+markers = [
+    "integration: reads or writes Unity Catalog tables in the Databricks workspace",
+]
+# Logs show live, the framework's (wilsonelser.dqx) with the implementation's, at each test file's LOG_LEVEL;
+# --log-cli-level=DEBUG, or DQX_LOG_LEVEL in .env, sets every test's (see tests/conftest.py)
+log_cli = true
+log_cli_level = "INFO"
+log_cli_format = "%(asctime)s %(levelname)s %(name)s - %(message)s"
+log_cli_date_format = "%H:%M:%S"
+
+[tool.ruff]
+line-length = 120
