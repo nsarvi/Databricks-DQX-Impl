@@ -40,14 +40,6 @@ resources:
 
       tasks:
         - task_key: expert_sierra_dq_issue_log
-          job_cluster_key: dq_cluster
+          existing_cluster_id: ${var.dq_cluster_id}
           notebook_task:
             notebook_path: ../../notebooks/expert_sierra/expert_sierra_dq_issue_log.ipynb
-
-      job_clusters:
-        - job_cluster_key: dq_cluster
-          new_cluster:
-            spark_version: 18.x-scala2.13
-            node_type_id: Standard_D4ds_v4
-            data_security_mode: SINGLE_USER
-            num_workers: 1

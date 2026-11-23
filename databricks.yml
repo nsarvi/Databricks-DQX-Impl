@@ -22,7 +22,11 @@ variables:
     default: INFO
   dqx_wheel:
     description: DQX framework wheel (wilsonelser-dqx), published by the DE - Databricks Custom DQX repo
-    default: /Workspace/Shared/libraries/wilsonelser-dqx/wilsonelser_dqx-1.0.0-py3-none-any.whl
+    default: /Workspace/Shared/libraries/wilsonelser-dqx/wilsonelser_dqx-1.2.0-py3-none-any.whl
+  dq_cluster_id:
+    description: The all-purpose cluster the DQ and issue log jobs run on, looked up by name
+    lookup:
+      cluster: nsarvi_compute
 
 targets:
   dev:
